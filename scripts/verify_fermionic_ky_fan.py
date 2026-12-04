@@ -402,10 +402,49 @@ def verify_theorem_5_quantum_witnesses() -> None:
     assert eigs_fw.get(-sp.Rational(1, 4), 0) == 1
     assert eigs_fw.get(sp.expand((1 - 4 * p) / sp.Integer(12)), 0) == 5
     assert eigs_fw.get(sp.expand((2 * p + 1) / sp.Integer(12)), 0) == 10
-    # Slater-rank >= 2 certification at k = 6: N_6 = 1/4 + 5*(4p-1)/12 = (10p - 1)/6 > 1/2 <=> p > 2/5
+    # Slater-rank >= 2 certification at k = 6 (p >= 1/4): N_6 = 1/4 + 5*(4p-1)/12 = (10p - 1)/6 > 1/2 <=> p > 2/5
     N6_expr = sp.Rational(1, 4) + 5 * (4 * p - 1) / sp.Integer(12)
     assert sp.simplify(N6_expr - (10 * p - 1) / sp.Integer(6)) == 0
     assert sp.simplify(N6_expr.subs(p, sp.Rational(2, 5)) - sp.Rational(1, 2)) == 0
+
+    # 3. Exact antisymmetric isotropic state rho_p^{(3)} on Lambda^2(C^6) (m=3, d=6, 36x36 matrix!)
+    d6 = 6
+    psi_w6 = sp.zeros(36, 1)
+    for a_idx in range(3):
+        psi_w6[(2 * a_idx) * d6 + (2 * a_idx + 1)] = sp.Integer(1) / sp.sqrt(6)
+        psi_w6[(2 * a_idx + 1) * d6 + (2 * a_idx)] = -sp.Integer(1) / sp.sqrt(6)
+    F6 = sp.zeros(36, 36)
+    for i in range(d6):
+        for j in range(d6):
+            F6[i * d6 + j, j * d6 + i] = sp.Integer(1)
+    Pi_w6 = (sp.eye(36) - F6) / sp.Integer(2)
+    assert sp.trace(Pi_w6) == 15
+    omega_w6 = Pi_w6 / sp.Integer(15)
+    # Verify exact commuting partial transpose at p = 9/14 (critical threshold) and symbolically on basis!
+    # Check exact 36x36 partial transpose at p = 9/14:
+    p_crit3 = sp.Rational(9, 14)
+    rho_fw6 = p_crit3 * (psi_w6 * psi_w6.T) + (1 - p_crit3) * omega_w6
+    rho_fw6_pt = sp.zeros(36, 36)
+    for i in range(d6):
+        for j in range(d6):
+            for k in range(d6):
+                for l in range(d6):
+                    rho_fw6_pt[i * d6 + l, k * d6 + j] = rho_fw6[i * d6 + j, k * d6 + l]
+    eigs_fw6: dict[sp.Expr, int] = {}
+    for eig_k, mult_v in rho_fw6_pt.eigenvals().items():
+        ek = sp.simplify(eig_k)
+        eigs_fw6[ek] = eigs_fw6.get(ek, 0) + mult_v
+    # At p = 9/14: -1/6 (mult 1), -(6*(9/14)-1)/30 = -2/21 (mult 14), (4*(9/14)+1)/30 = 5/42 (mult 21)
+    assert eigs_fw6.get(-sp.Rational(1, 6), 0) == 1
+    assert eigs_fw6.get(-sp.Rational(2, 21), 0) == 14
+    assert eigs_fw6.get(sp.Rational(5, 42), 0) == 21
+    # Verify N_15(rho_{9/14}^{(3)}) = 1/6 + 14*(2/21) = 3/2 exactly!
+    neg_sum_crit = sp.Rational(1, 6) + 14 * sp.Rational(2, 21)
+    assert neg_sum_crit == sp.Rational(3, 2)
+    # Symbolic closed-form check for p >= 1/6: N_15 = 1/6 + 14*(6p-1)/30 = (28p - 3)/10 > 3/2 <=> p > 9/14
+    N15_expr = sp.Rational(1, 6) + 14 * (6 * p - 1) / sp.Integer(30)
+    assert sp.simplify(N15_expr - (28 * p - 3) / sp.Integer(10)) == 0
+    assert sp.simplify(N15_expr.subs(p, sp.Rational(9, 14)) - sp.Rational(3, 2)) == 0
 
 
 def main() -> None:
